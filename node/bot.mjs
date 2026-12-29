@@ -327,13 +327,18 @@ async function main() {
     await runCycle(cfg);
     return;
   }
+  let errors = 0;
   for (;;) {
     try {
       await runCycle(cfg);
+      errors = 0;
     } catch (err) {
-      log(`cycle failed: ${err.message}`);
+      errors += 1;
+      log(`cycle failed (${errors}): ${err.message}`);
     }
-    await new Promise((r) => setTimeout(r, pollSec * 1000));
+    // Back off on repeated failures instead of hammering the API, capped at 30 minutes.
+    const waitSec = errors > 0 ? Math.min(pollSec * 2 ** Math.min(errors, 4), 1800) : pollSec;
+    await new Promise((r) => setTimeout(r, waitSec * 1000));
   }
 }
 
