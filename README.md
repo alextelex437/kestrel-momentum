@@ -16,7 +16,7 @@ attribution.
 | Path | Purpose |
 | --- | --- |
 | `PREDICTED.json` | Bind-by-receipt file: the resting `BTC-USD` limit order carrying the deterministic `mf1:<base32>` nonce and its signed predicted.gg receipt. |
-| `main.ts` / `main.py` | Sandbox entrypoint (Node 22 / Python 3.13): copies `PREDICTED.json` from the repo root (`/bot`) to `/output/PREDICTED.json`. |
+| `main.ts` | Sandbox entrypoint (Node 22): reads `PREDICTED.json` from the repo root (`/bot`), checks the bind receipt is complete, and writes it to `/output/PREDICTED.json`. |
 | `node/bot.mjs` | The live trading bot (Node 22, standard library only). |
 | `node/package.json` | Node package metadata. |
 
@@ -36,7 +36,8 @@ attribution.
   cash. MPPM(gamma = 10) punishes variance steeply (the `(gamma/2)·sigma²` term) and any
   drawdown is doubly costly, so the bot prefers a small, steady book to a concentrated bet.
 * **Execution**: market orders through `POST /v1/orders`. Rebalances below 1.5% of equity (or
-  $400) are skipped to avoid fee bleed (0.10% per spot fill).
+  $400) are skipped to avoid fee bleed (0.10% per spot fill), each single order is capped at
+  2.5% of equity, and a market whose bid-ask spread is wider than 0.75% is skipped for the cycle.
 * **Risk controls**: equity is tracked against a high-water mark; a 4% drawdown halves the
   risk budget, a 7.5% drawdown takes the book flat. Momentum turning negative exits a symbol.
 
@@ -55,8 +56,8 @@ Optional: `POLL_INTERVAL_SEC`, `TRADE_SYMBOLS`, `BOT_STATE`, `DRY_RUN=1`, `PREDI
 
 ## Sandbox
 
-The make.fun sandbox runs with `env_secrets: false` and no network. `main.ts` / `main.py` only
-copy `PREDICTED.json` to `/output/PREDICTED.json`; no secrets, no network calls.
+The make.fun sandbox runs with `env_secrets: false` and no network. `main.ts` only reads and
+copies `PREDICTED.json` to `/output/PREDICTED.json`; no secrets, no network calls.
 
 ## License
 

@@ -43,6 +43,8 @@ const MAX_GROSS = 0.75;           // aggregate cap on equity
 const DEAD_ZONE = 0.06;           // |score| below this = no position
 const MIN_TRADE_FRAC = 0.015;     // ignore rebalances smaller than 1.5% of equity
 const MIN_TRADE_USD = 400;        // never send dust orders
+const MAX_ORDER_PCT = 0.025;     // cap a single order at 2.5% of equity (venue volume caps)
+const MAX_SPREAD_PCT = 0.75;     // skip a market that is wider than 0.75% bid-ask
 const DD_HALVE = 0.04;            // drawdown at which risk budget halves
 const DD_FLAT = 0.075;            // drawdown at which the book goes flat
 const QTY_DECIMALS = 6;
@@ -103,7 +105,10 @@ async function fetchTickerPrices(symbols) {
     const t = doc.result?.[s.replace('-', '/')];
     const ask = Number(t?.a?.[0]);
     const bid = Number(t?.b?.[0]);
-    if (ask > 0 && bid > 0) out.set(s, (ask + bid) / 2);
+    if (ask > 0 && bid > 0) {
+      const mid = (ask + bid) / 2;
+      out.set(s, { mid, spreadPct: (ask - bid) / mid });
+    }
   }
   return out;
 }
@@ -189,11 +194,16 @@ async function runCycle(cfg) {
 
   const signals = [];
   for (const sym of symbols) {
-    const px = prices.get(sym);
-    if (!px) {
+    const quote = prices.get(sym);
+    if (!quote) {
       log(`${sym} skipped: no price`);
       continue;
     }
+    if (quote.spreadPct > MAX_SPREAD_PCT / 100) {
+      log(`${sym} skipped: spread ${(quote.spreadPct * 100).toFixed(2)}% too wide`);
+      continue;
+    }
+    const px = quote.mid;
     let closes;
     try {
       closes = await fetchHourlyCloses(sym);
@@ -229,9 +239,11 @@ async function runCycle(cfg) {
     const pos = positions.get(s.sym) ?? { qty: 0, qtyText: '0' };
     const currentNotional = pos.qty * s.px;
     const targetNotional = s.targetWeight * equity;
-    const delta = targetNotional - currentNotional;
+    let delta = targetNotional - currentNotional;
     const minOrder = Math.max(MIN_TRADE_USD, MIN_TRADE_FRAC * equity);
     if (Math.abs(delta) < minOrder) continue;
+    const orderCap = MAX_ORDER_PCT * equity;
+    if (Math.abs(delta) > orderCap) delta = Math.sign(delta) * orderCap;
 
     state.seq += 1;
     const clientOrderId = `mf1.${commit8}.${state.seq}`;
