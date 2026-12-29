@@ -53,7 +53,7 @@ const DRAWDOWN_GO_FLAT = 0.08; // at 8% drawdown, flatten all spot exposure
 const DE_RISK_BUDGET_SCALE = 0.5;
 
 // Execution hygiene.
-const MAX_SPREAD_FRACTION = 0.005; // skip markets wider than 0.5% bid-ask
+const MAX_SPREAD_FRACTION = 0.006; // refuse quotes whose bid-ask gap is above 0.6% of mid
 const MIN_REBALANCE_EQUITY_FRAC = 0.01; // ignore rebalances smaller than 1% of equity
 const MIN_REBALANCE_USD = 25;
 const MAX_ORDER_EQUITY_FRAC = 0.025; // hard cap of 2.5% of equity per order
@@ -405,8 +405,11 @@ function parseSpotPositions(rawPositions) {
   for (const item of list) {
     if (!item || typeof item !== 'object') continue;
     if (item.asset_class && item.asset_class !== CRYPTO_ASSET_CLASS) continue;
+    // Only positive spot long balances may be trimmed or exited; ignore any short-side entries.
+    const sideTag = String(item.side ?? '').toLowerCase();
+    if (sideTag === 'short' || sideTag === 'sell') continue;
     const symbol = String(item.symbol ?? '').toUpperCase();
-    if (!symbol || item.side === 'short') continue;
+    if (!symbol) continue;
     const rawQty = item.qty ?? item.quantity ?? '0';
     const qty = Number(rawQty);
     if (!Number.isFinite(qty) || qty <= 0) continue;
