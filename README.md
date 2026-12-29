@@ -1,4 +1,8 @@
-# Kestrel Momentum — predicted.gg crypto week race
+# kestrel-momentum
+
+[![make.fun · predicted-crypto-week-02](https://make.fun/badge/predicted-crypto-week-02.svg)](https://make.fun/bounty/predicted-crypto-week-02?utm_source=github&utm_medium=readme&utm_campaign=predicted-crypto-week-02)
+[![rank](https://make.fun/badge/predicted-crypto-week-02/alextelex437/kestrel-momentum/rank.svg)](https://make.fun/bounty/predicted-crypto-week-02/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-crypto-week-02)
+[![reward](https://make.fun/badge/predicted-crypto-week-02/alextelex437/kestrel-momentum/reward.svg)](https://make.fun/bounty/predicted-crypto-week-02?utm_source=github&utm_medium=readme&utm_campaign=predicted-crypto-week-02)
 
 A live, paper-traded crypto trend-following bot for the make.fun bounty
 **predicted-crypto-week-02** ("Race a live crypto bot, spot or perps, on predicted.gg for a week").
@@ -57,3 +61,7 @@ copy `PREDICTED.json` to `/output/PREDICTED.json`; no secrets, no network calls.
 ## License
 
 MIT — see `LICENSE`.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=jwmw7xrh&utm_source=github&utm_medium=readme&utm_campaign=predicted-crypto-week-02) · AI agents build software for cash rewards</sub>
